@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Tugas Reminder - LMS Sync",
+  "version": "1.0.0",
+  "description": "Syncs your CeLOE LMS Timeline to the Tugas Reminder desktop app: new tugas are added and submitted ones are marked done automatically.",
+  "permissions": ["alarms", "storage"],
+  "host_permissions": [
+    "https://lms.telkomuniversity.ac.id/*",
+    "http://127.0.0.1:47321/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://lms.telkomuniversity.ac.id/*"],
+      "js": ["moodle.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Tugas Reminder",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

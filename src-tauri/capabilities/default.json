@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "What the widget's page may do besides the app's own commands: be dragged.",
+  "windows": ["main"],
+  "permissions": ["core:window:allow-start-dragging"]
+}

@@ -1,0 +1,11 @@
+# Private: your tasks, your LMS calendar link and the widget's browser data
+/data/
+
+# Made by build.ps1 and by the app itself
+/TugasReminder.exe
+*.lnk
+
+# The old Python version, only kept on the author's PC
+/tugas_reminder.pyw
+/lib/
+__pycache__/

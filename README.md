@@ -1,0 +1,114 @@
+﻿# Tugas Reminder
+
+A floating widget that shows your college tasks (tugas). It sits in the system tray.
+
+## Run it
+Double-click `TugasReminder.exe` (to make it, see [Build it](#build-it)). The first time, it adds itself to the Start menu and to the programs that start when you sign in. It needs Windows 10 or 11.
+When it starts, the widget always appears in the middle of your main monitor.
+
+Closing the widget (Alt+F4, or **Close window** on its taskbar button) only hides it to the tray. To really close the app, use **Quit** in the tray menu.
+If something goes wrong, the details are saved to `TugasReminder\data\error.log`.
+It starts automatically when you sign in to Windows, through a Task Scheduler task named "Tugas Reminder". You can turn that off in the tray menu under **Start with Windows**.
+
+## Use it
+- **Drag** the title area ("Tugas" and the line under it) to move the widget anywhere.
+- **+** (or Ctrl+N): add a task. Fill in the name, course, deadline (pick a date on the calendar, set the time, or use the quick buttons) and notes.
+- **Click the circle** to mark a task done.
+- **Double-click** a task to edit it. **Right-click** it to open it in the LMS, edit it, mark it done or delete it.
+- **Undo** (or Ctrl+Z): takes back the last tick, deletion or "Clear completed". It stays for 8 seconds.
+- **⌃**: collapse the widget to just the header.
+- **⋯**: settings, covering:
+  - LMS connection and syncing
+  - always on top
+  - showing completed tugas
+  - monitor switching
+  - start with Windows
+  - clearing completed tugas
+  - quitting the app
+- **—**: hide the widget to the tray. Click the tray icon to bring it back.
+
+## Build it
+You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) and the C++ tools from [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/). Then run this in the project folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+```
+
+It builds the interface and the app, runs the tests and makes `TugasReminder.exe`. Move the folder to where you want to keep it before you start the app, because your tasks are saved in it.
+
+## Change it yourself
+- The app is in `src-tauri\src` (Rust and [Tauri](https://tauri.app)). `main.rs` lists what each file is for.
+- The widget's interface is in `ui\src` (`App.tsx` and `components\`): React with [shadcn/ui](https://ui.shadcn.com) (Nova style, dark theme), Tailwind CSS and Vite. Edge WebView2 shows it.
+- To rebuild, quit the app from its tray menu, then run `build.ps1` again.
+- To preview the interface in a browser with sample data, run `npm --prefix ui run dev`.
+- To add more shadcn components, run `npx shadcn@latest add <name>` inside `ui`.
+
+## Colours
+The colour shows how much time is left:
+- red: overdue
+- orange: less than 24 hours
+- yellow: less than 3 days
+- green: more time than that
+
+## Multi-monitor (default: follow focus)
+- **Alt-Tab to "Tugas Reminder"** (or click its taskbar button, or click the tray icon): the widget jumps to the **center of your main monitor**.
+- **Use an app on your main monitor**: the widget goes to the **top-right of your second monitor**.
+- **Unplug the second monitor**: the widget comes back to the main one.
+- **Use an app on your second monitor**: the widget hides so it's out of your way. It still shows in Alt-Tab and on the taskbar, and it comes back when you use an app on your main monitor.
+- **Click the widget while it's on the second monitor** (for example, to tick off a task): it stays there.
+- Clicking the desktop, taskbar or Start menu doesn't move it.
+- In this mode the widget's positions are set automatically. Dragging moves it only until the next switch.
+
+You can pick a different behaviour in the tray menu under **Monitor switching**:
+- **Follow focus** (the default, described above)
+- **Move off main when an app is maximized/fullscreen**
+- **Only for fullscreen** (games, videos)
+- **Never**
+
+## LMS sync (CeLOE / Moodle)
+Made for CeLOE, the LMS of Telkom University. For another Moodle site, replace `lms.telkomuniversity.ac.id` in `src-tauri\src`, `ui\src` and `browser-extension`. It's only tested with CeLOE.
+
+The app can read your deadlines from the LMS by itself, using Moodle's private calendar link (you don't enter your password anywhere).
+
+To connect:
+1. In the widget's **⋯** menu (or the tray menu), choose **Connect LMS…**, then click **Open LMS export page**.
+2. On the export page, choose **All events** and **Recent and next 60 days**.
+3. Click **Get calendar URL**, then copy the link.
+4. Paste the link into the app and click **Connect & sync**.
+
+How syncing works:
+- The app syncs every 30 minutes, and also when you click **Sync LMS now**.
+- New deadlines show up as tugas tagged "LMS", and you get a notification.
+- If a lecturer moves a deadline, the tugas updates. If you've edited a tugas yourself, your edits are kept.
+- If you delete an LMS tugas, it won't come back.
+- The LMS can't tell the app when you've submitted something, so tick it off yourself.
+
+## Browser extension (marks submitted tugas done automatically)
+The `browser-extension` folder contains a Chrome/Edge/Brave extension. It reads your LMS **Timeline**, using the login you already have in your browser. Once you submit an assignment or quiz, it disappears from the Timeline, so the extension marks that tugas done in the app.
+
+Install it (one time):
+1. Open `chrome://extensions` (in Edge, `edge://extensions`).
+2. Turn on **Developer mode** (top-right).
+3. Click **Load unpacked** and choose the `TugasReminder\browser-extension` folder.
+4. Pin the extension: click the puzzle-piece icon, then the pin next to it.
+
+What it does:
+- It syncs every 15 minutes, whenever you open any LMS page, and right after you submit something.
+- When you submit, the tugas is marked **Submitted on LMS**. If a deadline passes and the item drops off the Timeline, the tugas is marked **Closed on LMS**.
+- New Timeline items are added automatically, including overdue ones that still accept submissions.
+- If you untick something the extension marked done, it won't auto-mark that tugas again.
+- The badge on the extension icon shows how many tugas are due within 24 hours. It's red if one is overdue, and shows **!** if you need to log in to the LMS again.
+- The popup shows your list. You can tick tugas off there, open each one in the LMS, click Sync, or bring up the widget.
+- If you're logged out of the LMS in your browser, the widget shows a notice with a **Log in** button.
+- In the widget, the **↗** on an LMS tugas (or **Open in LMS** in its right-click menu) takes you straight to that assignment.
+
+The extension talks to the app only on your own PC (`127.0.0.1:47321`). The app refuses requests from websites.
+
+## Reminders
+You get a Windows notification 3 days, 1 day, 3 hours and 1 hour before each deadline, and again once a deadline has passed. When the app starts, you get one summary.
+
+A reminder has buttons: **Mark done**, **In 1 hour** (reminds you again) and **Open in LMS**. If Windows can't show a reminder, the app tries again until it can.
+
+## Files
+- Your tasks and settings are saved in `TugasReminder\data\data.json`, with a copy in `data.backup.json`. If the file gets damaged, for example by a power cut, the app restores the copy by itself. The tray menu has **Open data folder**. The `data` folder also holds your private LMS calendar link, so don't share it.
+- If you move this folder, run the app once from its new place so the sign-in task and the shortcuts update.
