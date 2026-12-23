@@ -236,7 +236,8 @@ impl App {
             .map(|t| {
                 json!({"id": t.id, "title": t.title, "course": t.course, "due": t.due, "done": t.done,
                        "done_by": t.done_by, "done_at": t.done_at, "notes": t.notes,
-                       "lms": t.lms_uid.is_some(), "link": ops::link(t), "snooze_until": t.snooze_until})
+                       "lms": t.lms_uid.is_some(), "link": ops::link(t), "snooze_until": t.snooze_until,
+                       "lms_gone": t.lms_gone})
             })
             .collect();
         json!({
@@ -259,7 +260,7 @@ impl App {
             return Some(json!({"text": format!("Your changes can't be saved: {e}"), "action": null}));
         }
         (self.data.settings.ext_state.as_deref() == Some("logged-out")).then(
-            || json!({"text": "Log in to the LMS so submitted tugas get ticked off.", "action": "open_lms_login"}),
+            || json!({"text": "Log in to the LMS so your tugas stay up to date.", "action": "open_lms_login"}),
         )
     }
 
@@ -385,8 +386,13 @@ impl App {
         self.data.settings.ext_last_sync = Some(iso_sec(now));
         self.data.settings.ext_state = Some("ok".into());
         self.changed();
-        if !r.submitted.is_empty() {
-            self.notify("Submitted ✓ marked done", titles(&r.submitted));
+        if r.gone.len() > 3 {
+            let gone: Vec<String> = r.gone.iter().map(|g| g.title.clone()).collect();
+            self.notify("Not on your LMS Timeline anymore. Submitted?", titles(&gone));
+        } else {
+            for g in &r.gone {
+                self.show_note(gone_note(g, now));
+            }
         }
         self.notify_added(&r.added);
         if !r.reopened.is_empty() {
@@ -483,8 +489,9 @@ impl App {
                     self.changed();
                 }
             }
-            Some(("snooze", id)) => {
-                if ops::snooze(&mut self.data, id, now + chrono::Duration::hours(1)) {
+            Some((kind @ ("snooze" | "snooze30"), id)) => {
+                let minutes = if kind == "snooze" { 60 } else { 30 };
+                if ops::snooze(&mut self.data, id, now + chrono::Duration::minutes(minutes)) {
                     self.changed();
                 }
             }
@@ -1038,13 +1045,30 @@ fn titles(v: &[String]) -> Vec<String> {
     v.iter().map(|t| notify::shorten(t, 52)).collect()
 }
 
+/// Asks about a tugas that left the LMS Timeline before its deadline.
+fn gone_note(r: &Reminder, now: chrono::NaiveDateTime) -> Note {
+    let lines = vec![
+        "Not on your LMS Timeline anymore. Did you submit it?".into(),
+        format!("Due {} · {}", fmt_due(r.due, now), countdown(r.due, now)),
+    ];
+    let buttons = vec![("Mark done", format!("done:{}", r.id)), ("Open in LMS", format!("open:{}", r.id))];
+    Note { title: r.title.clone(), lines, buttons, long: true }
+}
+
 fn reminder_note(r: &Reminder, link: bool, now: chrono::NaiveDateTime) -> Note {
     let was = if r.due < now { "Was due" } else { "Due" };
     let mut lines = vec![format!("{was} {} · {}", fmt_due(r.due, now), countdown(r.due, now))];
     if !r.course.is_empty() {
         lines.insert(0, notify::shorten(&r.course, 60));
     }
-    let mut buttons = vec![("Mark done", format!("done:{}", r.id)), ("In 1 hour", format!("snooze:{}", r.id))];
+    // In the last hour, "In 1 hour" would only come after the deadline.
+    let left = r.due - now;
+    let again = if left > chrono::Duration::zero() && left <= chrono::Duration::hours(1) {
+        ("In 30 min", format!("snooze30:{}", r.id))
+    } else {
+        ("In 1 hour", format!("snooze:{}", r.id))
+    };
+    let mut buttons = vec![("Mark done", format!("done:{}", r.id)), again];
     if link {
         buttons.push(("Open in LMS", format!("open:{}", r.id)));
     }

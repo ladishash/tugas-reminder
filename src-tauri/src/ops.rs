@@ -70,7 +70,8 @@ pub fn set_done(d: &mut Data, id: &str, done: bool, now: NaiveDateTime) -> Optio
     t.snooze_until = None;
     if done {
         t.done_at = Some(iso_min(now));
-        t.done_by = Some("you".into());
+        // Off the Timeline and you say it's done: submitted.
+        t.done_by = Some(if t.lms_gone { "lms" } else { "you" }.into());
     } else {
         if t.done_by_lms() {
             t.lms_no_auto = true; // you overrode the LMS: respect it
@@ -164,17 +165,18 @@ pub fn due_reminders(d: &Data, now: NaiveDateTime) -> Vec<Reminder> {
     let mut v: Vec<_> = pending(d)
         .into_iter()
         .filter(|t| {
+            // A snooze adds a reminder. It never holds back the fixed ones.
             let new = thresholds_hit(t.due_at(), now).iter().any(|k| !t.notified.contains(k));
-            let snoozed = t.snooze_until.as_deref().and_then(parse_iso);
-            match snoozed {
-                Some(until) => until <= now,
-                None => new,
-            }
+            new || snooze_over(t, now)
         })
         .map(Reminder::of)
         .collect();
     v.sort_by_key(|r| r.due);
     v
+}
+
+fn snooze_over(t: &Task, now: NaiveDateTime) -> bool {
+    t.snooze_until.as_deref().and_then(parse_iso).is_some_and(|until| until <= now)
 }
 
 pub fn mark_reminded(d: &mut Data, ids: &[String], now: NaiveDateTime) {
@@ -184,7 +186,9 @@ pub fn mark_reminded(d: &mut Data, ids: &[String], now: NaiveDateTime) {
                 t.notified.push(k);
             }
         }
-        t.snooze_until = None;
+        if snooze_over(t, now) {
+            t.snooze_until = None;
+        }
     }
 }
 
@@ -212,8 +216,9 @@ fn follow_due(t: &mut Task, due: NaiveDateTime, now: NaiveDateTime) -> bool {
     let due_iso = iso_min(due);
     let moved = t.lms_due.as_deref() == Some(&t.due) && t.due != due_iso;
     if moved {
+        // Less time than you thought: the reminders start over, so you hear about it.
+        t.notified = if due < t.due_at() { vec![] } else { thresholds_hit(due, now) };
         t.due = due_iso.clone();
-        t.notified = thresholds_hit(due, now);
         t.snooze_until = None;
     }
     t.lms_due = Some(due_iso);
@@ -274,7 +279,8 @@ pub fn apply_calendar(d: &mut Data, items: &[lms::Item], now: NaiveDateTime) -> 
 #[derive(Default)]
 pub struct TimelineResult {
     pub added: Lines,
-    pub submitted: Vec<String>,
+    /// Left the Timeline before the deadline: ask if it's submitted.
+    pub gone: Vec<Reminder>,
     pub reopened: Vec<String>,
 }
 
@@ -293,8 +299,9 @@ fn web_link(v: &Value) -> Option<String> {
 }
 
 /// Snapshot of the LMS Timeline from the browser extension. The Timeline only
-/// lists things you still have to do, so an LMS tugas that drops off it has been
-/// submitted (or has closed).
+/// lists things you still have to do, so an LMS tugas that drops off it after its
+/// deadline has closed. Before the deadline it may have been submitted, but also
+/// just opened, marked as done or deleted there: that one stays, and you're asked.
 pub fn apply_timeline(d: &mut Data, snap: &Value, now: NaiveDateTime) -> Result<TimelineResult, String> {
     let moment = |k: &str| int(&snap[k]).and_then(from_unix).ok_or(format!("timeline: no valid \"{k}\""));
     let (from, to) = (moment("from")?, moment("to")?);
@@ -308,7 +315,7 @@ pub fn apply_timeline(d: &mut Data, snap: &Value, now: NaiveDateTime) -> Result<
     let mut r = TimelineResult::default();
 
     // Without its number we can't tell which task an event is, so then nothing
-    // may be marked as submitted based on this list.
+    // may be marked as closed based on this list.
     let ids: Option<Vec<i64>> = events.iter().map(|e| int(&e["id"])).collect();
     for (e, eid) in events.iter().zip(ids.ok_or("timeline: an event has no id")?) {
         let eid = eid.to_string();
@@ -319,6 +326,7 @@ pub fn apply_timeline(d: &mut Data, snap: &Value, now: NaiveDateTime) -> Result<
         if let Some(&i) = known.get(&eid) {
             let t = &mut d.tasks[i];
             t.lms_seen = true;
+            t.lms_gone = false;
             if let Some(url) = web_link(&e["url"]) {
                 t.lms_link = Some(url);
             }
@@ -369,15 +377,16 @@ pub fn apply_timeline(d: &mut Data, snap: &Value, now: NaiveDateTime) -> Result<
         if lms_due < from || lms_due > to || !(t.lms_seen || t.lms_activity) {
             continue;
         }
+        if lms_due > now {
+            if !std::mem::replace(&mut t.lms_gone, true) {
+                r.gone.push(Reminder::of(t));
+            }
+            continue;
+        }
         t.done = true;
         t.done_at = Some(iso_min(now));
+        t.done_by = Some("lms_closed".into());
         t.snooze_until = None;
-        if lms_due > now {
-            t.done_by = Some("lms".into());
-            r.submitted.push(t.title.clone());
-        } else {
-            t.done_by = Some("lms_closed".into());
-        }
     }
     Ok(r)
 }
@@ -480,6 +489,39 @@ mod tests {
     }
 
     #[test]
+    fn a_snooze_never_holds_back_the_fixed_reminders() {
+        let (mut d, id) = with("Quiz", "2026-12-23T14:30");
+        let ids = std::slice::from_ref(&id);
+        assert!(snooze(&mut d, &id, t("2026-12-23T14:00")));
+        assert_eq!(due_reminders(&d, t("2026-12-23T13:30")).len(), 1); // 1h
+        mark_reminded(&mut d, ids, t("2026-12-23T13:30"));
+        assert!(due_reminders(&d, t("2026-12-23T13:59")).is_empty());
+        assert_eq!(due_reminders(&d, t("2026-12-23T14:00")).len(), 1); // the snoozed one still comes
+        mark_reminded(&mut d, ids, t("2026-12-23T14:00"));
+        assert!(snooze(&mut d, &id, t("2026-12-23T14:40")));
+        assert_eq!(due_reminders(&d, t("2026-12-23T14:30")).len(), 1); // at the deadline, not after it
+    }
+
+    #[test]
+    fn a_deadline_moved_earlier_reminds_you_again() {
+        let mut d = Data::default();
+        let moved_to = |d: &mut Data, due: &str| apply_calendar(d, &[item("7@h", "A", due)], now()).updated;
+        moved_to(&mut d, "2026-12-30T12:00");
+        assert_eq!(moved_to(&mut d, "2026-12-23T12:50"), 1);
+        assert_eq!(due_reminders(&d, now()).len(), 1);
+        let ids = [d.tasks[0].id.clone()];
+        mark_reminded(&mut d, &ids, now());
+        assert!(due_reminders(&d, now()).is_empty()); // once
+        assert_eq!(moved_to(&mut d, "2026-12-25T12:00"), 1); // later: no extra reminder
+        assert!(due_reminders(&d, now()).is_empty());
+
+        let mut d = Data::default(); // the same through the extension
+        apply_timeline(&mut d, &snap(json!([event(1, "A", "2026-12-30T12:00")])), now()).unwrap();
+        apply_timeline(&mut d, &snap(json!([event(1, "A", "2026-12-23T12:50")])), now()).unwrap();
+        assert_eq!(due_reminders(&d, now()).len(), 1);
+    }
+
+    #[test]
     fn undo_brings_back_ticks_and_deletions() {
         let mut d = Data::default();
         apply_calendar(&mut d, &[item("7@lms", "A", "2026-12-30T10:00")], now());
@@ -515,7 +557,7 @@ mod tests {
     }
 
     #[test]
-    fn timeline_adds_submits_and_reopens() {
+    fn timeline_adds_asks_and_reopens() {
         let mut d = Data::default();
         apply_calendar(&mut d, &[item("1@lms.telkomuniversity.ac.id", "A", "2026-12-30T10:00")], now());
         let both = snap(json!([event(1, "A", "2026-12-30T10:00"), event(2, "B", "2026-12-20T10:00")]));
@@ -524,17 +566,25 @@ mod tests {
         assert_eq!(d.tasks[1].course, "Fisika");
 
         let r = apply_timeline(&mut d, &snap(json!([])), now()).unwrap();
-        assert_eq!(r.submitted, ["A"]);
-        assert_eq!(d.tasks[0].done_by.as_deref(), Some("lms"));
+        assert_eq!(r.gone.iter().map(|g| g.title.as_str()).collect::<Vec<_>>(), ["A"]);
+        assert!(!d.tasks[0].done); // it may not be submitted at all
+        assert_eq!(due_reminders(&d, t("2026-12-27T10:00")).len(), 1); // so the reminders go on
         assert_eq!(d.tasks[1].done_by.as_deref(), Some("lms_closed"));
-
-        let r = apply_timeline(&mut d, &both, now()).unwrap();
-        assert_eq!(r.reopened, ["A", "B"]);
+        assert!(apply_timeline(&mut d, &snap(json!([])), now()).unwrap().gone.is_empty()); // asked once
 
         let id = d.tasks[0].id.clone();
+        set_done(&mut d, &id, true, now()); // you say it's submitted
+        assert_eq!(d.tasks[0].done_by.as_deref(), Some("lms"));
+        let r = apply_timeline(&mut d, &both, now()).unwrap();
+        assert_eq!(r.reopened, ["A", "B"]);
+        assert!(!d.tasks[0].lms_gone);
+
+        // Never answered: it closes when the deadline has passed.
         apply_timeline(&mut d, &snap(json!([])), now()).unwrap();
+        apply_timeline(&mut d, &snap(json!([])), t("2026-12-30T10:01")).unwrap();
+        assert_eq!(d.tasks[0].done_by.as_deref(), Some("lms_closed"));
         set_done(&mut d, &id, false, now()); // you say it isn't done
-        apply_timeline(&mut d, &snap(json!([])), now()).unwrap();
+        apply_timeline(&mut d, &snap(json!([])), t("2026-12-30T10:02")).unwrap();
         assert!(!d.tasks[0].done);
     }
 

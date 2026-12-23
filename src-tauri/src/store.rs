@@ -29,7 +29,7 @@ pub struct Task {
     pub notified: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub done_at: Option<String>,
-    /// "you", "lms" (submitted) or "lms_closed" (deadline passed).
+    /// "you", "lms" (submitted, you said so) or "lms_closed" (deadline passed).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub done_by: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -49,6 +49,9 @@ pub struct Task {
     /// You unticked something the LMS had ticked: don't tick it again.
     #[serde(skip_serializing_if = "is_false")]
     pub lms_no_auto: bool,
+    /// It left your LMS Timeline before the deadline: submitted, or something else.
+    #[serde(skip_serializing_if = "is_false")]
+    pub lms_gone: bool,
     /// Anything this version doesn't know is kept as it is.
     #[serde(flatten)]
     pub extra: Map<String, Value>,

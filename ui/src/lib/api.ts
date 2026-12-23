@@ -16,6 +16,8 @@ export type Task = {
   lms: boolean
   link: string | null
   snooze_until?: string | null
+  /** Left the LMS Timeline before the deadline, maybe because it's submitted. */
+  lms_gone?: boolean
 }
 
 export type Settings = {
@@ -122,7 +124,7 @@ function mockApi(): Api {
     },
     courses: ["Fisika Dasar", "Kalkulus I", "Basis Data"],
     undo: null,
-    problem: { text: "Log in to the LMS so submitted tugas get ticked off.", action: "open_lms_login" },
+    problem: { text: "Log in to the LMS so your tugas stay up to date.", action: "open_lms_login" },
   }
   let before: Task[] = []
   let undoId = 0

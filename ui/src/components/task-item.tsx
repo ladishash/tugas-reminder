@@ -82,6 +82,9 @@ export function TaskItem({ task: t, now, onToggle, onEdit, onDelete, onOpen, onM
               {info}
               {snoozed && <span className="text-muted-foreground">{snoozed}</span>}
             </p>
+            {!t.done && t.lms_gone && (
+              <p className="mt-0.5 text-xs text-muted-foreground">Not on your LMS Timeline anymore. Submitted it?</p>
+            )}
             {note && <p className="mt-0.5 truncate text-xs text-muted-foreground italic">{note}</p>}
           </div>
           {t.link && (

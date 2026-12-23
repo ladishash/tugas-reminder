@@ -85,7 +85,7 @@ async function load() {
     status.className = "status err";
     status.textContent = `LMS sync failed: ${st.lmsError || "unknown error"}`;
   } else {
-    status.textContent = "Connected ✓  Submitting on the LMS marks tugas done automatically.";
+    status.textContent = "Connected ✓  After you submit on the LMS, the app asks to tick it off.";
   }
 
   const pending = data.tasks.filter(t => !t.done);

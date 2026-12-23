@@ -92,8 +92,8 @@ How syncing works:
 - If you delete an LMS tugas, it won't come back.
 - The LMS can't tell the app when you've submitted something, so tick it off yourself.
 
-## Browser extension (marks submitted tugas done automatically)
-The `browser-extension` folder contains a Chrome/Edge/Brave extension. It reads your LMS **Timeline**, using the login you already have in your browser. Once you submit an assignment or quiz, it disappears from the Timeline, so the extension marks that tugas done in the app.
+## Browser extension (keeps your list in step with the LMS Timeline)
+The `browser-extension` folder contains a Chrome/Edge/Brave extension. It reads your LMS **Timeline**, using the login you already have in your browser. Once you submit an assignment or quiz, it disappears from the Timeline, and the app asks if you submitted it.
 
 Install it (one time):
 1. Open `chrome://extensions` (in Edge, `edge://extensions`).
@@ -103,9 +103,10 @@ Install it (one time):
 
 What it does:
 - It syncs every 15 minutes, whenever you open any LMS page, and right after you submit something.
-- When you submit, the tugas is marked **Submitted on LMS**. If a deadline passes and the item drops off the Timeline, the tugas is marked **Closed on LMS**.
+- When an item leaves the Timeline before its deadline, you get a notification with **Mark done** and **Open in LMS**. The app doesn't tick it by itself, because items also leave when they're only opened, marked as done or deleted on the LMS. Until you tick it, the reminders go on.
+- If a deadline passes and the item drops off the Timeline, the tugas is marked **Closed on LMS**.
 - New Timeline items are added automatically, including overdue ones that still accept submissions.
-- If you untick something the extension marked done, it won't auto-mark that tugas again.
+- If you untick a tugas that was marked closed or submitted, the extension leaves it alone from then on.
 - The badge on the extension icon shows how many tugas are due within 24 hours. It's red if one is overdue, and shows **!** if you need to log in to the LMS again.
 - The popup shows your list. You can tick tugas off there, open each one in the LMS, click Sync, or bring up the widget.
 - If you're logged out of the LMS in your browser, the widget shows a notice with a **Log in** button.
@@ -118,7 +119,7 @@ You get a Windows notification 3 days, 1 day, 3 hours and 1 hour before each dea
 
 <img src="docs/reminder.png" width="364" alt="A Windows notification for a quiz due today, with the buttons Mark done, In 1 hour and Open in LMS">
 
-A reminder has buttons: **Mark done**, **In 1 hour** (reminds you again) and **Open in LMS**. If Windows can't show a reminder, the app tries again until it can.
+A reminder has buttons: **Mark done**, **In 1 hour** (reminds you again; **In 30 min** when less than an hour is left) and **Open in LMS**. If Windows can't show a reminder, the app tries again until it can.
 
 ## Files
 - Your tasks and settings are saved in `TugasReminder\data\data.json`, with a copy in `data.backup.json`. If the file gets damaged, for example by a power cut, the app restores the copy by itself. The tray menu has **Open data folder**. The `data` folder also holds your private LMS calendar link, so don't share it.
