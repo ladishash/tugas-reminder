@@ -1,6 +1,8 @@
 ﻿# Tugas Reminder
 
-A floating widget that shows your college tasks (tugas). It sits in the system tray.
+A floating Windows widget that shows your college tasks (tugas) and reminds you before they're due. It sits in the system tray and can read your deadlines from the LMS.
+
+<img src="docs/widget.png" width="360" alt="The widget: four tugas sorted by deadline, each with a colour for how much time is left">
 
 ## Run it
 Double-click `TugasReminder.exe` (to make it, see [Build it](#build-it)). The first time, it adds itself to the Start menu and to the programs that start when you sign in. It needs Windows 10 or 11.
@@ -13,6 +15,9 @@ It starts automatically when you sign in to Windows, through a Task Scheduler ta
 ## Use it
 - **Drag** the title area ("Tugas" and the line under it) to move the widget anywhere.
 - **+** (or Ctrl+N): add a task. Fill in the name, course, deadline (pick a date on the calendar, set the time, or use the quick buttons) and notes.
+
+  <img src="docs/add.png" width="300" alt="Adding a tugas: name, course, deadline with quick buttons, and notes">
+
 - **Click the circle** to mark a task done.
 - **Double-click** a task to edit it. **Right-click** it to open it in the LMS, edit it, mark it done or delete it.
 - **Undo** (or Ctrl+Z): takes back the last tick, deletion or "Clear completed". It stays for 8 seconds.
@@ -106,6 +111,8 @@ The extension talks to the app only on your own PC (`127.0.0.1:47321`). The app 
 
 ## Reminders
 You get a Windows notification 3 days, 1 day, 3 hours and 1 hour before each deadline, and again once a deadline has passed. When the app starts, you get one summary.
+
+<img src="docs/reminder.png" width="364" alt="A Windows notification for a quiz due today, with the buttons Mark done, In 1 hour and Open in LMS">
 
 A reminder has buttons: **Mark done**, **In 1 hour** (reminds you again) and **Open in LMS**. If Windows can't show a reminder, the app tries again until it can.
 
