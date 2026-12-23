@@ -5,7 +5,11 @@ A floating Windows widget that shows your college tasks (tugas) and reminds you 
 <img src="docs/widget.png" width="360" alt="The widget: four tugas sorted by deadline, each with a colour for how much time is left">
 
 ## Run it
-Double-click `TugasReminder.exe` (to make it, see [Build it](#build-it)). The first time, it adds itself to the Start menu and to the programs that start when you sign in. It needs Windows 10 or 11.
+1. Download **TugasReminder.exe** from the [latest release](https://github.com/ladishash/tugas-reminder/releases/latest) and put it in a folder of its own that you'll keep. Your tasks are saved next to it.
+2. Open it. The first time, it adds itself to the Start menu and to the programs that start when you sign in.
+
+It needs Windows 10 or 11. Windows may warn about an unknown publisher, because the app isn't code-signed.
+
 When it starts, the widget always appears in the middle of your main monitor.
 
 Closing the widget (Alt+F4, or **Close window** on its taskbar button) only hides it to the tray. To really close the app, use **Quit** in the tray menu.
@@ -94,7 +98,7 @@ The `browser-extension` folder contains a Chrome/Edge/Brave extension. It reads 
 Install it (one time):
 1. Open `chrome://extensions` (in Edge, `edge://extensions`).
 2. Turn on **Developer mode** (top-right).
-3. Click **Load unpacked** and choose the `TugasReminder\browser-extension` folder.
+3. Click **Load unpacked** and choose the `browser-extension` folder. If you downloaded the app, get `browser-extension.zip` from the [latest release](https://github.com/ladishash/tugas-reminder/releases/latest) and unzip it to a folder you'll keep.
 4. Pin the extension: click the puzzle-piece icon, then the pin next to it.
 
 What it does:

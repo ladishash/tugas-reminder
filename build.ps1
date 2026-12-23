@@ -3,6 +3,8 @@
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $cargo = "$env:USERPROFILE\.cargo\bin\cargo.exe"
+# Keeps your Windows user name out of the program: Rust puts file paths in it.
+$env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=~"
 function Invoke-Step($what, [scriptblock]$run) {
     Write-Host "== $what"
     & $run

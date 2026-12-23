@@ -517,7 +517,7 @@ impl App {
         // Only remember it once it's shown, so a failed one is tried again.
         if !told.is_empty() {
             ops::mark_reminded(&mut self.data, &told, now);
-            self.save();
+            self.changed(); // the widget shows when the next reminder is
         }
     }
 
@@ -543,7 +543,7 @@ impl App {
         let ids: Vec<String> = due.into_iter().map(|r| r.id).collect();
         if self.notify(&title, lines) && !ids.is_empty() {
             ops::mark_reminded(&mut self.data, &ids, now);
-            self.save();
+            self.changed();
         }
     }
 
