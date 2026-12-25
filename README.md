@@ -10,11 +10,11 @@ A floating Windows widget that shows your college tasks (tugas) and reminds you 
 
 It needs Windows 10 or 11. Windows may warn about an unknown publisher, because the app isn't code-signed.
 
-When it starts, the widget always appears in the middle of your main monitor.
+The app starts when you sign in to Windows, through a Task Scheduler task named "Tugas Reminder". You can turn that off in the tray menu under **Start with Windows**. The widget always starts in the middle of your main monitor.
 
-Closing the widget (Alt+F4, or **Close window** on its taskbar button) only hides it to the tray. To really close the app, use **Quit** in the tray menu.
-If something goes wrong, the details are saved to `TugasReminder\data\error.log`.
-It starts automatically when you sign in to Windows, through a Task Scheduler task named "Tugas Reminder". You can turn that off in the tray menu under **Start with Windows**.
+Closing the widget (Alt+F4, or **Close window** on its taskbar button) only hides it to the tray. To close the app completely, use **Quit** in the tray menu.
+
+If something goes wrong, look in `TugasReminder\data\error.log` for the details.
 
 ## Use it
 - **Drag** the title area ("Tugas" and the line under it) to move the widget anywhere.
@@ -26,14 +26,7 @@ It starts automatically when you sign in to Windows, through a Task Scheduler ta
 - **Double-click** a task to edit it. **Right-click** it to open it in the LMS, edit it, mark it done or delete it.
 - **Undo** (or Ctrl+Z): takes back the last tick, deletion or "Clear completed". It stays for 8 seconds.
 - **⌃**: collapse the widget to just the header.
-- **⋯**: settings, covering:
-  - LMS connection and syncing
-  - always on top
-  - showing completed tugas
-  - monitor switching
-  - start with Windows
-  - clearing completed tugas
-  - quitting the app
+- **⋯**: settings for the LMS connection and syncing, always on top, showing completed tugas, monitor switching and starting with Windows. You can also clear completed tugas or quit the app from here.
 - **—**: hide the widget to the tray. Click the tray icon to bring it back.
 
 ## Build it
@@ -60,13 +53,14 @@ The colour shows how much time is left:
 - green: more time than that
 
 ## Multi-monitor (default: follow focus)
-- **Alt-Tab to "Tugas Reminder"** (or click its taskbar button, or click the tray icon): the widget jumps to the **center of your main monitor**.
-- **Use an app on your main monitor**: the widget goes to the **top-right of your second monitor**.
-- **Unplug the second monitor**: the widget comes back to the main one.
-- **Use an app on your second monitor**: the widget hides so it's out of your way. It still shows in Alt-Tab and on the taskbar, and it comes back when you use an app on your main monitor.
-- **Click the widget while it's on the second monitor** (for example, to tick off a task): it stays there.
+- When you Alt-Tab to "Tugas Reminder", or click its taskbar button or tray icon, the widget jumps to the center of your main monitor.
+- When you use an app on your main monitor, the widget moves to the top-right of your second monitor.
+- When you use an app on your second monitor, the widget hides so it's out of your way. You can still find it in Alt-Tab and on the taskbar, and it comes back when you use an app on your main monitor.
+- If you click the widget while it's on the second monitor (for example, to tick off a task), it stays there.
+- If you unplug the second monitor, the widget comes back to the main one.
 - Clicking the desktop, taskbar or Start menu doesn't move it.
-- In this mode the widget's positions are set automatically. Dragging moves it only until the next switch.
+
+The app picks the widget's position in this mode, so if you drag it, it only stays there until the next switch.
 
 You can pick a different behaviour in the tray menu under **Monitor switching**:
 - **Follow focus** (the default, described above)
@@ -77,7 +71,7 @@ You can pick a different behaviour in the tray menu under **Monitor switching**:
 ## LMS sync (CeLOE / Moodle)
 Made for CeLOE, the LMS of Telkom University. For another Moodle site, replace `lms.telkomuniversity.ac.id` in `src-tauri\src`, `ui\src` and `browser-extension`. It's only tested with CeLOE.
 
-The app can read your deadlines from the LMS by itself, using Moodle's private calendar link (you don't enter your password anywhere).
+The app can read your deadlines from the LMS by itself through Moodle's private calendar link, so you don't enter your password anywhere.
 
 To connect:
 1. In the widget's **⋯** menu (or the tray menu), choose **Connect LMS…**, then click **Open LMS export page**.
@@ -102,13 +96,13 @@ Install it (one time):
 4. Pin the extension: click the puzzle-piece icon, then the pin next to it.
 
 What it does:
-- It syncs every 15 minutes, whenever you open any LMS page, and right after you submit something.
+- The extension syncs every 15 minutes, whenever you open any LMS page, and right after you submit something.
 - When an item leaves the Timeline before its deadline, you get a notification with **Mark done** and **Open in LMS**. The app doesn't tick it by itself, because items also leave when they're only opened, marked as done or deleted on the LMS. Until you tick it, the reminders go on.
 - If a deadline passes and the item drops off the Timeline, the tugas is marked **Closed on LMS**.
 - New Timeline items are added automatically, including overdue ones that still accept submissions.
 - If you untick a tugas that was marked closed or submitted, the extension leaves it alone from then on.
 - The badge on the extension icon shows how many tugas are due within 24 hours. It's red if one is overdue, and shows **!** if you need to log in to the LMS again.
-- The popup shows your list. You can tick tugas off there, open each one in the LMS, click Sync, or bring up the widget.
+- In the popup you can see your list, tick tugas off, open each one in the LMS, click Sync, or bring up the widget.
 - If you're logged out of the LMS in your browser, the widget shows a notice with a **Log in** button.
 - In the widget, the **↗** on an LMS tugas (or **Open in LMS** in its right-click menu) takes you straight to that assignment.
 
@@ -119,7 +113,7 @@ You get a Windows notification 3 days, 1 day, 3 hours and 1 hour before each dea
 
 <img src="docs/reminder.png" width="364" alt="A Windows notification for a quiz due today, with the buttons Mark done, In 1 hour and Open in LMS">
 
-A reminder has buttons: **Mark done**, **In 1 hour** (reminds you again; **In 30 min** when less than an hour is left) and **Open in LMS**. If Windows can't show a reminder, the app tries again until it can.
+The buttons on a reminder are **Mark done**, **In 1 hour** (to be reminded again, or **In 30 min** when less than an hour is left) and **Open in LMS**. If Windows can't show a reminder, the app tries again until it can.
 
 ## Files
 - Your tasks and settings are saved in `TugasReminder\data\data.json`, with a copy in `data.backup.json`. If the file gets damaged, for example by a power cut, the app restores the copy by itself. The tray menu has **Open data folder**. The `data` folder also holds your private LMS calendar link, so don't share it.
